@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Happy Birthday from R-ainbow!</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f9f9f9;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 600px;
+      margin: 40px auto;
+      background: #ffffff;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .header {
+      background: linear-gradient(135deg, #4CAF50, #81C784);
+      padding: 40px 32px;
+      text-align: center;
+      color: white;
+    }
+    .header h1 { margin: 0; font-size: 28px; }
+    .header p  { margin: 8px 0 0; font-size: 16px; opacity: 0.9; }
+    .body { padding: 32px; }
+    .discount-box {
+      background: #F1F8E9;
+      border: 2px dashed #4CAF50;
+      border-radius: 8px;
+      padding: 24px;
+      text-align: center;
+      margin: 24px 0;
+    }
+    .discount-box .code {
+      font-size: 28px;
+      font-weight: bold;
+      letter-spacing: 4px;
+      color: #2E7D32;
+    }
+    .discount-box .detail {
+      font-size: 14px;
+      color: #666;
+      margin-top: 8px;
+    }
+    .products { margin-top: 32px; }
+    .products h2 { font-size: 18px; color: #333; margin-bottom: 16px; }
+    .product-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 0;
+      border-bottom: 1px solid #eee;
+    }
+    .product-card img {
+      width: 72px;
+      height: 72px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+    .product-info .name  { font-weight: bold; color: #333; font-size: 15px; }
+    .product-info .price { color: #4CAF50; font-size: 14px; margin-top: 2px; }
+    .product-info .reason {
+      font-size: 12px;
+      color: #888;
+      margin-top: 4px;
+      font-style: italic;
+    }
+    .cta {
+      text-align: center;
+      margin: 32px 0 16px;
+    }
+    .cta a {
+      background: #4CAF50;
+      color: white;
+      padding: 14px 32px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 16px;
+      font-weight: bold;
+    }
+    .footer {
+      text-align: center;
+      padding: 24px;
+      font-size: 12px;
+      color: #aaa;
+      background: #fafafa;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <div class="header">
+      <h1>🎉 Happy Birthday, {{firstName}}!</h1>
+      <p>Here's a little gift from everyone at R-ainbow</p>
+    </div>
+
+    <div class="body">
+      <p>Hi {{firstName}},</p>
+      <p>
+        Your birthday is just around the corner and we want to celebrate with you.
+        We've put together a special discount just for you, along with some products
+        we think you'll love.
+      </p>
+
+      <div class="discount-box">
+        <div>Your Personal Birthday Discount</div>
+        <div class="code">{{discountCode}}</div>
+        <div class="detail">
+          {{discountPercentage}}% off your next order &bull;
+          Valid until {{formatDate validUntil}}
+        </div>
+      </div>
+
+      <div class="products">
+        <h2>🛒 Picked just for you</h2>
+        {{#each products}}
+        <div class="product-card">
+          <img src="{{this.imageUrl}}" alt="{{this.name}}" />
+          <div class="product-info">
+            <div class="name">{{this.name}}</div>
+            <div class="price">{{../currency}}{{this.price}}</div>
+            <div class="reason">{{this.reason}}</div>
+          </div>
+        </div>
+        {{/each}}
+      </div>
+
+      <div class="cta">
+        <a href="{{appUrl}}">Shop Now & Use Your Code</a>
+      </div>
+    </div>
+
+    <div class="footer">
+      <p>
+        You're receiving this because you have an account with R-ainbow Marketplace.<br/>
+        <a href="{{unsubscribeUrl}}">Unsubscribe from birthday emails</a>
+      </p>
+    </div>
+
+  </div>
+</body>
+</html>

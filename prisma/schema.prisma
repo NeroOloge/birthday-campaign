@@ -1,0 +1,82 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Status {
+  ACTIVE
+  INACTIVE
+}
+
+enum Event {
+  EMAIL_QUEUED
+  EMAIL_SENT
+  EMAIL_FAILED
+  BANNER_VIEWED
+}
+
+model Customer {
+  id String @default(uuid()) @id
+  firstName String
+  lastName String
+  email String @unique
+  dateOfBirth DateTime
+  status Status @default(ACTIVE)
+  preferences Json?
+  createdAt DateTime @default(now())
+  discountCodes DiscountCode[]
+  campaignLogs CampaignLog[]
+  recommendationSnapshots ProductRecommendationSnapshot[]
+}
+
+model DiscountCode {
+  id String @default(uuid())
+  customer Customer @relation(fields: [customerId], references: [id])
+  customerId String
+  code String @unique
+  discountPercentage Decimal
+  validFrom DateTime
+  validUntil DateTime
+  isUsed Boolean @default(false)
+  usedAt DateTime?
+  isRevoked Boolean @default(false)
+  campaignYear Int
+  createdAt DateTime @default(now())
+
+  @@id([customerId, campaignYear])
+}
+
+model CampaignLog {
+  id String @default(uuid())
+  customer Customer @relation(fields: [customerId], references: [id])
+  customerId String
+  campaignYear Int
+  event Event
+  errorMessage String?
+  emailMessageId String?
+  occurredAt DateTime @default(now())
+
+  @@id([customerId, campaignYear, event])
+}
+
+model ProductRecommendationSnapshot {
+  id String @default(uuid())
+  customer Customer @relation(fields: [customerId], references: [id])
+  customerId String
+  campaignYear Int
+  products Json
+  wasEmailedToCustomer Boolean @default(false)
+  createdAt DateTime @default(now())
+
+  @@id([customerId, campaignYear])
+}
