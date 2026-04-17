@@ -48,8 +48,8 @@ Mobile App ──→ GET /campaign/birthday-banner
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/NeroOloge/birthday-campaign-service.git
-cd birthday-campaign-service
+git clone https://github.com/NeroOloge/birthday-campaign.git
+cd birthday-campaign
 npm install
 ```
 
