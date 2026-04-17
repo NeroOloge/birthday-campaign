@@ -26,7 +26,7 @@ export class EmailTemplateCompiler implements OnModuleInit {
   private precompile(templateName: string): void {
     const templatePath = path.join(
       __dirname,
-      '../../public/templates',
+      '../../email/templates',
       `${templateName}.hbs`,
     );
     const source = fs.readFileSync(templatePath, 'utf-8');

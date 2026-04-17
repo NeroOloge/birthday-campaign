@@ -1,4 +1,4 @@
-import { DiscountCode } from 'generated/prisma/client';
+import { DiscountCode } from '@prisma/client';
 
 export interface IDiscountService {
   getOrCreateDiscountCode(

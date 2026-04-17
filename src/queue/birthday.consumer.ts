@@ -8,7 +8,7 @@ import { DiscountService } from '../discount/discount.service';
 import { EmailService } from '../email/email.service';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { EmailProduct } from 'src/email/email.interface';
-import { CampaignLog } from 'generated/prisma/client';
+import { CampaignLog } from '@prisma/client';
 
 @Processor(BIRTHDAY_QUEUE)
 export class BirthdayConsumer extends WorkerHost {

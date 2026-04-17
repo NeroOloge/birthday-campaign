@@ -1,15 +1,34 @@
-// test/campaign.e2e-spec.ts
-
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
+import * as http from 'http';
 import { AppModule } from '../src/app.module';
 import { JwtService } from '@nestjs/jwt';
 import { createPrismaMock, PrismaMock } from 'src/prisma/prisma.service.mock';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { Decimal } from '@prisma/client/runtime/client';
+import { Event, Status } from '@prisma/client';
+import { EmailTemplateCompiler } from 'src/email/email-template-compiler';
+import { EmailService } from 'src/email/email.service';
+
+interface BirthdayBannerResponse {
+  showBanner: boolean;
+  discountCode?: string;
+  discountPercentage?: number;
+  validUntil?: string;
+  products?: Array<{
+    productId: string;
+    name: string;
+    imageUrl: string;
+    price: number;
+    currency: string;
+    reason: string;
+  }>;
+  bannerMessage?: string;
+}
 
 describe('CampaignController (e2e)', () => {
-  let app: INestApplication;
+  let app: INestApplication<http.Server>;
   let prisma: PrismaMock;
   let jwtService: JwtService;
 
@@ -19,7 +38,7 @@ describe('CampaignController (e2e)', () => {
     lastName: 'Smith',
     email: 'alice@example.com',
     dateOfBirth: new Date(), // today = always in window
-    status: 'ACTIVE',
+    status: Status.ACTIVE,
     preferences: { categories: ['vegetables'], dietaryFlags: [] },
     createdAt: new Date(),
   };
@@ -47,7 +66,7 @@ describe('CampaignController (e2e)', () => {
   const mockDiscount = {
     id: 'discount-uuid',
     code: 'BDAY-2026-ABC123',
-    discountPercentage: 15,
+    discountPercentage: new Decimal(15),
     validFrom: new Date('2026-04-01'),
     validUntil: new Date('2026-12-31'),
     isUsed: false,
@@ -62,19 +81,23 @@ describe('CampaignController (e2e)', () => {
   beforeAll(async () => {
     prisma = createPrismaMock();
 
-    // Wire up all the Prisma calls the banner endpoint needs
-    prisma.customer.findUniqueOrThrow.mockResolvedValue(mockCustomer);
-    prisma.productRecommendationSnapshot.findFirst.mockResolvedValue(
-      mockSnapshot,
-    );
-    prisma.discountCode.findFirst.mockResolvedValue(mockDiscount);
-    prisma.campaignLog.create.mockResolvedValue({} as any);
-
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
       .overrideProvider(PrismaService)
       .useValue(prisma)
+      .overrideProvider(EmailTemplateCompiler)
+      .useValue({
+        onModuleInit: jest.fn(),
+        render: jest.fn().mockReturnValue('<html>mock email</html>'),
+      })
+      .overrideProvider(EmailService)
+      .useValue({
+        sendBirthdayEmail: jest.fn().mockResolvedValue({
+          success: true,
+          messageId: 'mock-message-id',
+        }),
+      })
       .compile();
 
     app = moduleFixture.createNestApplication();
@@ -82,6 +105,22 @@ describe('CampaignController (e2e)', () => {
     await app.init();
 
     jwtService = moduleFixture.get<JwtService>(JwtService);
+
+    // Wire up all the Prisma calls the banner endpoint needs
+    prisma.customer.findFirstOrThrow.mockResolvedValue(mockCustomer);
+    prisma.productRecommendationSnapshot.findUnique.mockResolvedValue(
+      mockSnapshot,
+    );
+    prisma.discountCode.findUnique.mockResolvedValue(mockDiscount);
+    prisma.campaignLog.create.mockResolvedValue({
+      id: 'log-uuid',
+      customerId: mockCustomer.id,
+      campaignYear: new Date().getFullYear(),
+      event: Event.BANNER_VIEWED,
+      errorMessage: null,
+      emailMessageId: null,
+      occurredAt: new Date(),
+    });
   });
 
   afterAll(async () => {
@@ -105,8 +144,9 @@ describe('CampaignController (e2e)', () => {
       .set('Authorization', `Bearer ${token}`)
       .expect(200)
       .expect((res) => {
+        const body = res.body as BirthdayBannerResponse;
         expect(res.body).toHaveProperty('showBanner');
-        expect(typeof res.body.showBanner).toBe('boolean');
+        expect(typeof body.showBanner).toBe('boolean');
       });
   });
 
@@ -121,9 +161,10 @@ describe('CampaignController (e2e)', () => {
       .set('Authorization', `Bearer ${token}`)
       .expect(200)
       .expect((res) => {
-        expect(res.body.showBanner).toBe(true);
-        expect(res.body.discountCode).toBe('BDAY-2026-ABC123');
-        expect(res.body.products).toHaveLength(1);
+        const body = res.body as BirthdayBannerResponse;
+        expect(body.showBanner).toBe(true);
+        expect(body.discountCode).toBe('BDAY-2026-ABC123');
+        expect(body.products).toHaveLength(1);
       });
   });
 });

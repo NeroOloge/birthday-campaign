@@ -3,7 +3,7 @@ import {
   RecommendationContext,
   RecommendedProduct,
 } from './recommendation.interface';
-import { Customer } from 'generated/prisma/client';
+import { Customer } from '@prisma/client';
 
 Injectable();
 export class RecommendationScorer {

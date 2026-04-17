@@ -3,7 +3,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { BirthdayProducer } from '../queue/birthday.producer';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { DateUtil } from 'src/common/utils/date.utils';
-import { Customer, Prisma } from 'generated/prisma/client';
+import { Customer, Prisma } from '@prisma/client';
 
 @Injectable()
 export class BirthdayScheduler {

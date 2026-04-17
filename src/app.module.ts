@@ -16,10 +16,10 @@ import { ScheduleModule } from '@nestjs/schedule';
   imports: [
     BullModule.forRootAsync({
       imports: [ConfigModule],
-      useFactory: (configService: ConfigService) => ({
+      useFactory: (config: ConfigService) => ({
         connection: {
-          host: `${configService.get('REDIS_HOST')}`,
-          port: configService.get<number>('REDIS_PORT'),
+          host: `${config.get('REDIS_HOST')}`,
+          port: config.get<number>('REDIS_PORT'),
         },
       }),
       inject: [ConfigService],

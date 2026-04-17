@@ -12,4 +12,7 @@ export default {
     'mock-catalog.ts',
   ],
   testEnvironment: 'node',
+  moduleNameMapper: {
+    '^src/(.*)$': '<rootDir>/$1',
+  },
 };

@@ -16,12 +16,12 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: config.get<string>('JWT_SECRET'),
+      secretOrKey: config.get<string>('JWT_SECRET') as string,
     });
   }
 
   // Whatever is returned here is attached to request.user
-  async validate(payload: JwtPayload) {
+  validate(payload: JwtPayload) {
     return {
       customerId: payload.sub,
       email: payload.email,

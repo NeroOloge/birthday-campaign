@@ -7,7 +7,7 @@ import {
 import { PrismaService } from 'src/prisma/prisma.service';
 import { RecommendationScorer } from './recommendation.scorer';
 import { MOCK_CATALOG } from './mock-catalog';
-import { Prisma, ProductRecommendationSnapshot } from 'generated/prisma/client';
+import { Prisma, ProductRecommendationSnapshot } from '@prisma/client';
 
 @Injectable()
 export class RecommendationService implements IRecommendationService {

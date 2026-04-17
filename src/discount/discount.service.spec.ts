@@ -1,18 +1,18 @@
-// src/discount/discount.service.spec.ts
-
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException } from '@nestjs/common';
 import { DiscountService } from './discount.service';
 import { DiscountCodeGenerator } from './discount-code.generator';
 import { createPrismaMock, PrismaMock } from 'src/prisma/prisma.service.mock';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { Decimal } from '@prisma/client/runtime/client';
+import { Status } from '@prisma/client';
 
 const mockCustomer = {
   id: 'customer-uuid',
   firstName: 'Alice',
   email: 'alice@example.com',
   dateOfBirth: new Date('1990-04-20'),
-  status: 'ACTIVE',
+  status: Status.ACTIVE,
   preferences: null,
   lastName: 'Smith',
   createdAt: new Date(),
@@ -21,7 +21,7 @@ const mockCustomer = {
 const mockDiscountCode = {
   id: 'discount-uuid',
   code: 'BDAY-2026-ABC123',
-  discountPercentage: 15,
+  discountPercentage: 15 as unknown as Decimal,
   validFrom: new Date('2026-04-13'),
   validUntil: new Date('2026-04-23'),
   isUsed: false,
@@ -55,7 +55,10 @@ describe('DiscountService', () => {
     it('should return existing code if one exists for this year', async () => {
       prisma.discountCode.findUnique.mockResolvedValue(mockDiscountCode);
 
-      const result = await service.getOrCreateDiscountCode('customer-uuid', 2026);
+      const result = await service.getOrCreateDiscountCode(
+        'customer-uuid',
+        2026,
+      );
 
       expect(result).toEqual(mockDiscountCode);
       expect(prisma.discountCode.findUnique).toHaveBeenCalledTimes(1);
@@ -67,22 +70,35 @@ describe('DiscountService', () => {
       prisma.customer.findUniqueOrThrow.mockResolvedValue(mockCustomer);
       prisma.discountCode.create.mockResolvedValue(mockDiscountCode);
 
-      const result = await service.getOrCreateDiscountCode('customer-uuid', 2026);
+      const result = await service.getOrCreateDiscountCode(
+        'customer-uuid',
+        2026,
+      );
 
       expect(prisma.discountCode.create).toHaveBeenCalledTimes(1);
       expect(result.code).toMatch(/^BDAY-2026-/);
     });
 
     it('should handle race condition and return existing on P2002', async () => {
-      prisma.discountCode.findUnique.mockResolvedValueOnce(null);
+      // First findUnique (initial check) → null
+      // Second findUnique (double-check) → null, so it proceeds to create
+      prisma.discountCode.findUnique
+        .mockResolvedValueOnce(null) // initial check
+        .mockResolvedValueOnce(null); // double-check
+
       prisma.customer.findUniqueOrThrow.mockResolvedValue(mockCustomer);
 
-      // Simulate unique constraint violation
+      // create throws P2002
       const p2002Error = Object.assign(new Error(), { code: 'P2002' });
       prisma.discountCode.create.mockRejectedValue(p2002Error);
+
+      // findUniqueOrThrow called in the catch block
       prisma.discountCode.findUniqueOrThrow.mockResolvedValue(mockDiscountCode);
 
-      const result = await service.getOrCreateDiscountCode('customer-uuid', 2026);
+      const result = await service.getOrCreateDiscountCode(
+        'customer-uuid',
+        2026,
+      );
 
       expect(result).toEqual(mockDiscountCode);
     });
@@ -98,8 +114,9 @@ describe('DiscountService', () => {
     });
 
     it('should return revoked for a revoked code', async () => {
-      prisma.discountCode.findUnique.mockResolvedValue({
-        ...mockDiscountCode, isRevoked: true,
+      prisma.discountCode.findFirst.mockResolvedValue({
+        ...mockDiscountCode,
+        isRevoked: true,
       });
 
       const result = await service.validateDiscountCode('BDAY-2026-ABC123');
@@ -108,8 +125,9 @@ describe('DiscountService', () => {
     });
 
     it('should return already_used for a used code', async () => {
-      prisma.discountCode.findUnique.mockResolvedValue({
-        ...mockDiscountCode, isUsed: true,
+      prisma.discountCode.findFirst.mockResolvedValue({
+        ...mockDiscountCode,
+        isUsed: true,
       });
 
       const result = await service.validateDiscountCode('BDAY-2026-ABC123');
@@ -118,9 +136,9 @@ describe('DiscountService', () => {
     });
 
     it('should return expired when outside validity window', async () => {
-      prisma.discountCode.findUnique.mockResolvedValue({
+      prisma.discountCode.findFirst.mockResolvedValue({
         ...mockDiscountCode,
-        validFrom:  new Date('2025-01-01'),
+        validFrom: new Date('2025-01-01'),
         validUntil: new Date('2025-01-10'),
       });
 
@@ -130,7 +148,7 @@ describe('DiscountService', () => {
     });
 
     it('should return valid for a valid code within window', async () => {
-      prisma.discountCode.findUnique.mockResolvedValue(mockDiscountCode);
+      prisma.discountCode.findFirst.mockResolvedValue(mockDiscountCode);
 
       const result = await service.validateDiscountCode('BDAY-2026-ABC123');
 
@@ -139,7 +157,7 @@ describe('DiscountService', () => {
     });
 
     it('should return wrong_customer when customerId does not match', async () => {
-      prisma.discountCode.findUnique.mockResolvedValue(mockDiscountCode);
+      prisma.discountCode.findFirst.mockResolvedValue(mockDiscountCode);
 
       const result = await service.validateDiscountCode(
         'BDAY-2026-ABC123',
@@ -169,7 +187,7 @@ describe('DiscountService', () => {
     });
 
     it('should succeed when code is valid and not yet used', async () => {
-      prisma.discountCode.findUnique.mockResolvedValue(mockDiscountCode);
+      prisma.discountCode.findFirst.mockResolvedValue(mockDiscountCode);
       prisma.discountCode.updateMany.mockResolvedValue({ count: 1 });
 
       await expect(

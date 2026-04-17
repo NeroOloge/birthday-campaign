@@ -12,7 +12,7 @@ import {
   DiscountValidationResult,
 } from './discount.interface';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { DiscountCode } from 'generated/prisma/client';
+import { DiscountCode } from '@prisma/client';
 
 // Configurable — could come from a ConfigService or campaign config table
 const BIRTHDAY_DISCOUNT_PERCENTAGE = 15;
@@ -74,22 +74,36 @@ export class DiscountService implements IDiscountService {
 
     const code = this.generator.generate(customerId, campaignYear);
 
-    const discount = await this.prisma.discountCode.create({
-      data: {
-        code,
-        discountPercentage: BIRTHDAY_DISCOUNT_PERCENTAGE,
-        validFrom,
-        validUntil,
-        campaignYear,
-        customerId,
-        isUsed: false,
-        isRevoked: false,
-      },
-    });
+    try {
+      const discount = await this.prisma.discountCode.create({
+        data: {
+          code,
+          discountPercentage: BIRTHDAY_DISCOUNT_PERCENTAGE,
+          validFrom,
+          validUntil,
+          campaignYear,
+          customerId,
+          isUsed: false,
+          isRevoked: false,
+        },
+      });
 
-    this.logger.log(`Created discount code ${code} for customer ${customerId}`);
+      this.logger.log(
+        `Created discount code ${code} for customer ${customerId}`,
+      );
 
-    return discount;
+      return discount;
+    } catch (error) {
+      // Another worker created the code between our double-check and create
+      if (error.code === 'P2002') {
+        return this.prisma.discountCode.findUniqueOrThrow({
+          where: {
+            customerId_campaignYear: { customerId, campaignYear },
+          },
+        });
+      }
+      throw error;
+    }
   }
 
   // ─── Validation ───────────────────────────────────────────────────────────
@@ -142,12 +156,12 @@ export class DiscountService implements IDiscountService {
 
     // Atomic update — only marks as used if it hasn't been used yet
     // Prevents race conditions on simultaneous redemption attempts
-    const result = await this.prisma.discountCode.update({
+    const result = await this.prisma.discountCode.updateMany({
       where: { code, isUsed: false, isRevoked: false },
       data: { isUsed: true, usedAt: new Date() },
     });
 
-    if (!result) {
+    if (result.count === 0) {
       throw new ConflictException('Discount code was already redeemed');
     }
 

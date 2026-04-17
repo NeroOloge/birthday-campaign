@@ -1,6 +1,6 @@
 import { RecommendationScorer } from './recommendation.scorer';
 import { RecommendedProduct } from './recommendation.interface';
-import { Customer } from 'generated/prisma/client';
+import { Customer } from '@prisma/client';
 
 const mockCustomer = (overrides = {}): Partial<Customer> => ({
   id: 'customer-1',
